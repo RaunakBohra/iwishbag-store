@@ -6,22 +6,46 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "amplify:deploy": "npx ampx sandbox --outputs-format=json --outputs-out-dir=./src/",
+    "amplify:dev": "npx ampx sandbox --outputs-format=json --outputs-out-dir=./src/",
+    "amplify:generate": "npx ampx generate graphql-client-code --format=introspection --out=./src/graphql/"
   },
   "dependencies": {
+    "@aws-amplify/backend": "^1.16.1",
+    "@aws-amplify/backend-cli": "^1.8.0",
+    "@aws-amplify/ui-react": "^6.11.2",
+    "@aws-amplify/ui-react-storage": "^3.12.0",
+    "@aws-sdk/client-rds": "^3.862.0",
+    "@aws-sdk/client-s3": "^3.862.0",
+    "@aws-sdk/client-ses": "^3.862.0",
+    "@prisma/client": "^6.13.0",
+    "@radix-ui/react-dropdown-menu": "^2.1.15",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@tanstack/react-query": "^5.84.1",
+    "aws-amplify": "^6.15.5",
+    "aws-cdk": "^2.1024.0",
+    "aws-cdk-lib": "^2.210.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "constructs": "^10.4.2",
+    "framer-motion": "^12.23.12",
+    "lucide-react": "^0.536.0",
+    "next": "15.4.6",
+    "prisma": "^6.13.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "next": "15.4.6"
+    "tailwind-merge": "^3.3.1"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4",
-    "tailwindcss": "^4",
     "eslint": "^9",
     "eslint-config-next": "15.4.6",
-    "@eslint/eslintrc": "^3"
+    "tailwindcss": "^4",
+    "typescript": "^5.9.2"
   }
 }
