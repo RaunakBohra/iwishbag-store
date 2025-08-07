@@ -77,7 +77,8 @@ export default function SignInForm({ onSuccess, onSwitchToSignUp }: SignInFormPr
                 type="email"
                 autoComplete="email"
                 required
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                inputMode="email"
+                className="w-full pl-10 pr-4 py-3 sm:py-2 text-base sm:text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Enter your email"
                 value={formData.email}
                 onChange={handleInputChange}
@@ -98,7 +99,7 @@ export default function SignInForm({ onSuccess, onSwitchToSignUp }: SignInFormPr
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 required
-                className="w-full pl-10 pr-12 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full pl-10 pr-12 py-3 sm:py-2 text-base sm:text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 placeholder="Enter your password"
                 value={formData.password}
                 onChange={handleInputChange}
@@ -106,18 +107,19 @@ export default function SignInForm({ onSuccess, onSwitchToSignUp }: SignInFormPr
               />
               <button
                 type="button"
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 hover:text-gray-600"
+                className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600 touch-manipulation"
                 onClick={() => setShowPassword(!showPassword)}
                 disabled={loading}
+                aria-label={showPassword ? "Hide password" : "Show password"}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
               </button>
             </div>
           </div>
 
           <Button 
             type="submit" 
-            className="w-full" 
+            className="w-full py-3 sm:py-2 text-base sm:text-sm touch-manipulation" 
             disabled={loading || !formData.email || !formData.password}
           >
             {loading ? (

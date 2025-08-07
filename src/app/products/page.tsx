@@ -265,6 +265,99 @@ export default function ProductsPage() {
     }
   }, [addItem]);
 
+  // Extract filter content into reusable component
+  const renderFilterContent = () => (
+    <>
+      {/* Search */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Search Products</Label>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            type="text"
+            placeholder="Search products..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      {/* Categories */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Categories</Label>
+        <div className="space-y-2 max-h-48 overflow-y-auto">
+          {categories.slice(1).map((category) => (
+            <label key={category.id} className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded">
+              <input
+                type="checkbox"
+                checked={selectedCategories.includes(category.id)}
+                onChange={() => toggleCategory(category.id)}
+                className="rounded border-gray-300"
+              />
+              <span className="text-sm flex-1">
+                {category.name} ({category.count})
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Price Ranges */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Price Range</Label>
+        <div className="space-y-2">
+          {priceRanges.map((range) => (
+            <label key={range.id} className="flex items-center space-x-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded">
+              <input
+                type="radio"
+                name="priceRange"
+                checked={selectedPriceRange === range.id}
+                onChange={() => setSelectedPriceRange(range.id)}
+                className="border-gray-300"
+              />
+              <span className="text-sm">{range.name}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Custom Price Range */}
+      <div className="space-y-3">
+        <Label className="text-base font-semibold">Custom Price Range</Label>
+        <div className="flex items-center space-x-2">
+          <Input
+            type="number"
+            placeholder="Min"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            className="flex-1"
+          />
+          <span className="self-center text-gray-400">-</span>
+          <Input
+            type="number"
+            placeholder="Max"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            className="flex-1"
+          />
+        </div>
+      </div>
+
+      {/* Clear Filters */}
+      <Button 
+        variant="outline" 
+        onClick={() => {
+          clearAllFilters();
+          setShowFilters(false); // Close mobile filters after clearing
+        }} 
+        className="w-full"
+      >
+        Clear All Filters
+      </Button>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -279,89 +372,40 @@ export default function ProductsPage() {
         </div>
 
         <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar Filters */}
-          <div className={`lg:w-80 ${showFilters ? 'block' : 'hidden lg:block'}`}>
+          {/* Mobile Filter Overlay */}
+          {showFilters && (
+            <div className="fixed inset-0 z-50 lg:hidden">
+              <div 
+                className="absolute inset-0 bg-black/50" 
+                onClick={() => setShowFilters(false)}
+              />
+              <div className="absolute left-0 top-0 h-full w-80 max-w-[90vw] bg-white dark:bg-gray-900 shadow-xl transform transition-transform">
+                {/* Filter Header */}
+                <div className="flex items-center justify-between p-4 border-b">
+                  <h2 className="text-lg font-semibold">Filters</h2>
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => setShowFilters(false)}
+                    className="p-2"
+                  >
+                    <X className="h-5 w-5" />
+                  </Button>
+                </div>
+                <div className="overflow-y-auto h-full pb-20">
+                  <div className="space-y-6 p-6">
+                    {/* Filter content will be here */}
+                    {renderFilterContent()}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Desktop Sidebar Filters */}
+          <div className="hidden lg:block lg:w-80">
             <div className="sticky top-4 space-y-6 bg-white dark:bg-gray-900 p-6 rounded-lg border">
-              {/* Search */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Search Products</Label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <Input
-                    type="text"
-                    placeholder="Search products..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-              </div>
-
-              {/* Categories */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Categories</Label>
-                <div className="space-y-2">
-                  {categories.slice(1).map((category) => (
-                    <label key={category.id} className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={selectedCategories.includes(category.id)}
-                        onChange={() => toggleCategory(category.id)}
-                        className="rounded border-gray-300"
-                      />
-                      <span className="text-sm">
-                        {category.name} ({category.count})
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Price Ranges */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Price Range</Label>
-                <div className="space-y-2">
-                  {priceRanges.map((range) => (
-                    <label key={range.id} className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="priceRange"
-                        checked={selectedPriceRange === range.id}
-                        onChange={() => setSelectedPriceRange(range.id)}
-                        className="border-gray-300"
-                      />
-                      <span className="text-sm">{range.name}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Custom Price Range */}
-              <div className="space-y-3">
-                <Label className="text-base font-semibold">Custom Price Range</Label>
-                <div className="flex space-x-2">
-                  <Input
-                    type="number"
-                    placeholder="Min"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    className="flex-1"
-                  />
-                  <span className="self-center text-gray-400">-</span>
-                  <Input
-                    type="number"
-                    placeholder="Max"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    className="flex-1"
-                  />
-                </div>
-              </div>
-
-              {/* Clear Filters */}
-              <Button variant="outline" onClick={clearAllFilters} className="w-full">
-                Clear All Filters
-              </Button>
+              {renderFilterContent()}
             </div>
           </div>
 
@@ -480,7 +524,7 @@ export default function ProductsPage() {
             ) : (
               <div className={
                 viewMode === 'grid' 
-                  ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
+                  ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6"
                   : "space-y-4"
               }>
                 {filteredAndSortedProducts.map((product) => (

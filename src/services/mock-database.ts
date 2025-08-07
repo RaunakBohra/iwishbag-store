@@ -263,13 +263,7 @@ export const mockCartService = {
   }
 };
 
-// Check if we should use mock data (when AWS credentials are missing or invalid)
-export const shouldUseMockData = () => {
-  const hasValidCredentials = 
-    process.env.AWS_ACCESS_KEY_ID && 
-    process.env.AWS_SECRET_ACCESS_KEY &&
-    process.env.AWS_ACCESS_KEY_ID !== 'your_aws_access_key_here' &&
-    process.env.AWS_SECRET_ACCESS_KEY !== 'your_aws_secret_key_here';
-    
-  return process.env.NODE_ENV === 'development' && !hasValidCredentials;
-};
+import { shouldUseMockData as shouldUseMock } from '@/lib/database-config';
+
+// Re-export the centralized function
+export const shouldUseMockData = shouldUseMock;

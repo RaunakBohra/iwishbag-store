@@ -1,9 +1,6 @@
-'use client';
+// Simplified client-side configuration to avoid SSR issues
 
-import { Amplify } from 'aws-amplify';
-
-// Client-side Amplify configuration
-const amplifyConfig = {
+export const amplifyConfig = {
   Auth: {
     Cognito: {
       userPoolId: process.env.NEXT_PUBLIC_AWS_USER_POOLS_ID || 'ap-southeast-1_N5TlPBK0G',
@@ -12,7 +9,7 @@ const amplifyConfig = {
       loginWith: {
         email: true,
       },
-      signUpVerificationMethod: 'code',
+      signUpVerificationMethod: 'code' as const,
       userAttributes: {
         email: {
           required: true,
@@ -44,14 +41,21 @@ const amplifyConfig = {
   },
 };
 
-// Configure Amplify for client-side usage
-if (typeof window !== 'undefined') {
-  try {
-    Amplify.configure(amplifyConfig, { ssr: true });
-    console.log('✅ Client-side Amplify configured successfully');
-  } catch (error) {
-    console.error('❌ Failed to configure client-side Amplify:', error);
+// Initialize Amplify only on client side
+export const initializeAmplify = () => {
+  if (typeof window !== 'undefined') {
+    try {
+      // Dynamically import Amplify to avoid SSR issues
+      import('aws-amplify').then(({ Amplify }) => {
+        Amplify.configure(amplifyConfig, { ssr: true });
+        console.log('✅ Client-side Amplify configured successfully');
+      }).catch((error) => {
+        console.error('❌ Failed to configure client-side Amplify:', error);
+      });
+    } catch (error) {
+      console.error('❌ Failed to initialize Amplify:', error);
+    }
   }
-}
+};
 
 export default amplifyConfig;

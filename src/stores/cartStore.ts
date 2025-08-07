@@ -1,8 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-// Note: AWS services temporarily disabled for development
-// import { cartService } from '@/services/aws-database';
-// import { getCurrentUser } from 'aws-amplify/auth';
 import type { Product } from '@/services/aws-database';
 
 export interface CartItem {
@@ -14,24 +11,98 @@ export interface CartItem {
   image?: string;
   category: string;
   inStock: boolean;
-  productId: string; // Reference to actual product ID
+  productId: string;
+  maxQuantity?: number;
+  variant?: {
+    size?: string;
+    color?: string;
+    [key: string]: string | undefined;
+  };
+  addedAt: number;
+  lastUpdated: number;
+}
+
+export interface CartSummary {
+  subtotal: number;
+  shipping: number;
+  tax: number;
+  discount: number;
+  total: number;
+  totalItems: number;
+  totalSavings: number;
+}
+
+export interface CartPromoCode {
+  code: string;
+  discount: number;
+  type: 'percentage' | 'fixed';
+  minPurchase?: number;
+  isValid: boolean;
 }
 
 interface CartStore {
   items: CartItem[];
   isOpen: boolean;
   sessionId: string;
-  addItem: (product: Product, quantity?: number) => void;
+  appliedPromoCode?: CartPromoCode;
+  savedForLater: CartItem[];
+  recentlyViewed: Product[];
+  isLoading: boolean;
+  
+  // Core cart functions
+  addItem: (product: Product, quantity?: number, variant?: CartItem['variant']) => Promise<void>;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
+  
+  // Enhanced cart functions
+  saveForLater: (id: string) => void;
+  moveToCart: (id: string) => void;
+  addToRecentlyViewed: (product: Product) => void;
+  applyPromoCode: (code: string) => Promise<boolean>;
+  removePromoCode: () => void;
+  
+  // Calculations
   getTotalItems: () => number;
   getTotalPrice: () => number;
+  getCartSummary: () => CartSummary;
+  getTotalSavings: () => number;
+  
+  // UI state
   openCart: () => void;
   closeCart: () => void;
   toggleCart: () => void;
+  setLoading: (loading: boolean) => void;
+  
+  // Persistence
   syncWithDatabase: () => Promise<void>;
+  validateCartItems: () => Promise<void>;
 }
+
+// Mock promo codes for demonstration
+const MOCK_PROMO_CODES: Record<string, CartPromoCode> = {
+  'SAVE10': {
+    code: 'SAVE10',
+    discount: 10,
+    type: 'percentage',
+    minPurchase: 50,
+    isValid: true
+  },
+  'WELCOME20': {
+    code: 'WELCOME20',
+    discount: 20,
+    type: 'percentage',
+    minPurchase: 100,
+    isValid: true
+  },
+  'FLAT15': {
+    code: 'FLAT15',
+    discount: 15,
+    type: 'fixed',
+    minPurchase: 25,
+    isValid: true
+  }
+};
 
 // Generate a unique session ID for guest users
 const generateSessionId = () => {
@@ -46,128 +117,188 @@ const generateSessionId = () => {
   return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 };
 
+// Utility functions
+const calculateShipping = (subtotal: number): number => {
+  if (subtotal >= 75) return 0; // Free shipping over $75
+  if (subtotal >= 50) return 5.99; // Reduced shipping $50-$75
+  return 9.99; // Standard shipping under $50
+};
+
+const calculateTax = (subtotal: number): number => {
+  return subtotal * 0.08; // 8% tax rate
+};
+
 export const useCartStore = create<CartStore>()(
   persist(
     (set, get) => ({
       items: [],
       isOpen: false,
       sessionId: generateSessionId(),
+      savedForLater: [],
+      recentlyViewed: [],
+      isLoading: false,
 
-      addItem: async (product, quantity = 1) => {
-        const items = get().items;
-        const existingItem = items.find(item => item.productId === product.id);
+      // Core cart functions
+      addItem: async (product, quantity = 1, variant = undefined) => {
+        set({ isLoading: true });
+        
+        try {
+          const items = get().items;
+          const variantKey = variant ? JSON.stringify(variant) : '';
+          const itemKey = `${product.id}_${variantKey}`;
+          const existingItem = items.find(item => 
+            item.productId === product.id && 
+            JSON.stringify(item.variant || {}) === JSON.stringify(variant || {})
+          );
 
-        // Try to get category name if we have categoryId
-        let categoryName = 'Unknown';
-        if (product.categoryId) {
-          try {
-            const categoryResponse = await fetch(`/api/categories`);
-            const categoriesData = await categoryResponse.json();
-            if (categoriesData.success) {
-              const category = categoriesData.categories.find((cat: any) => cat.id === product.categoryId);
-              if (category) {
-                categoryName = category.name;
+          // Get category name
+          let categoryName = 'Unknown';
+          if (product.categoryId) {
+            try {
+              const categoryResponse = await fetch(`/api/categories`);
+              const categoriesData = await categoryResponse.json();
+              if (categoriesData.success) {
+                const category = categoriesData.categories.find((cat: any) => cat.id === product.categoryId);
+                if (category) {
+                  categoryName = category.name;
+                }
               }
+            } catch (error) {
+              console.warn('Could not fetch category name:', error);
             }
-          } catch (error) {
-            console.warn('Could not fetch category name:', error);
           }
+
+          const now = Date.now();
+          const cartItem: CartItem = {
+            id: `cart_${itemKey}_${now}`,
+            productId: product.id,
+            name: product.name,
+            price: product.price,
+            originalPrice: product.comparePrice,
+            quantity: existingItem ? existingItem.quantity + quantity : quantity,
+            image: product.images?.[0] || '',
+            category: categoryName,
+            inStock: (product.quantity || 0) > 0,
+            maxQuantity: product.quantity,
+            variant,
+            addedAt: existingItem ? existingItem.addedAt : now,
+            lastUpdated: now,
+          };
+
+          if (existingItem) {
+            set({
+              items: items.map(item =>
+                item.id === existingItem.id
+                  ? { ...item, quantity: item.quantity + quantity, lastUpdated: now }
+                  : item
+              ),
+            });
+          } else {
+            set({
+              items: [...items, cartItem],
+            });
+          }
+
+          // Add to recently viewed
+          get().addToRecentlyViewed(product);
+        } catch (error) {
+          console.error('Failed to add item to cart:', error);
+        } finally {
+          set({ isLoading: false });
         }
-
-        const cartItem: CartItem = {
-          id: `cart_${product.id}`, // Temporary local ID
-          productId: product.id,
-          name: product.name,
-          price: product.price,
-          originalPrice: product.comparePrice,
-          quantity: existingItem ? existingItem.quantity + quantity : quantity,
-          image: product.images?.[0] || '',
-          category: categoryName,
-          inStock: (product.quantity || 0) > 0,
-        };
-
-        if (existingItem) {
-          set({
-            items: items.map(item =>
-              item.productId === product.id
-                ? { ...item, quantity: item.quantity + quantity }
-                : item
-            ),
-          });
-        } else {
-          set({
-            items: [...items, cartItem],
-          });
-        }
-
-        // Note: AWS sync temporarily disabled for development
-        // Sync with AWS Amplify for authenticated users
-        // try {
-        //   const user = await getCurrentUser();
-        //   if (user) {
-        //     await cartService.addToCart(product.id, quantity);
-        //   }
-        // } catch (error) {
-        //   // User not authenticated, keep local storage only
-        //   console.log('Guest user - keeping cart in local storage');
-        // }
       },
 
-      removeItem: async (id) => {
-        const item = get().items.find(item => item.id === id);
-        
+      removeItem: (id) => {
         set({
           items: get().items.filter(item => item.id !== id),
         });
-
-        // Note: AWS sync temporarily disabled for development
-        // Sync with database
-        // if (item) {
-        //   try {
-        //     await cartService.removeFromCart(item.id);
-        //   } catch (error) {
-        //     console.warn('Failed to sync cart removal with database:', error);
-        //   }
-        // }
       },
 
-      updateQuantity: async (id, quantity) => {
+      updateQuantity: (id, quantity) => {
         if (quantity <= 0) {
           get().removeItem(id);
           return;
         }
 
         const item = get().items.find(item => item.id === id);
+        if (item && item.maxQuantity && quantity > item.maxQuantity) {
+          quantity = item.maxQuantity; // Enforce max quantity limit
+        }
 
         set({
           items: get().items.map(item =>
-            item.id === id ? { ...item, quantity } : item
+            item.id === id 
+              ? { ...item, quantity, lastUpdated: Date.now() } 
+              : item
           ),
         });
-
-        // Note: AWS sync temporarily disabled for development
-        // Sync with database
-        // if (item) {
-        //   try {
-        //     await cartService.updateCartItem(item.id, quantity);
-        //   } catch (error) {
-        //     console.warn('Failed to sync cart update with database:', error);
-        //   }
-        // }
       },
 
-      clearCart: async () => {
-        set({ items: [] });
-
-        // Note: AWS sync temporarily disabled for development
-        // Sync with database
-        // try {
-        //   await cartService.clearCart(get().sessionId);
-        // } catch (error) {
-        //   console.warn('Failed to sync cart clear with database:', error);
-        // }
+      clearCart: () => {
+        set({ items: [], appliedPromoCode: undefined });
       },
 
+      // Enhanced cart functions
+      saveForLater: (id) => {
+        const item = get().items.find(item => item.id === id);
+        if (item) {
+          set({
+            items: get().items.filter(item => item.id !== id),
+            savedForLater: [...get().savedForLater, item],
+          });
+        }
+      },
+
+      moveToCart: (id) => {
+        const item = get().savedForLater.find(item => item.id === id);
+        if (item) {
+          set({
+            savedForLater: get().savedForLater.filter(item => item.id !== id),
+            items: [...get().items, { ...item, lastUpdated: Date.now() }],
+          });
+        }
+      },
+
+      addToRecentlyViewed: (product) => {
+        const recentlyViewed = get().recentlyViewed;
+        const filtered = recentlyViewed.filter(p => p.id !== product.id);
+        const updated = [product, ...filtered].slice(0, 8); // Keep last 8 items
+        
+        set({ recentlyViewed: updated });
+      },
+
+      applyPromoCode: async (code) => {
+        set({ isLoading: true });
+        
+        try {
+          // Simulate API call delay
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          
+          const promoCode = MOCK_PROMO_CODES[code.toUpperCase()];
+          if (!promoCode) {
+            return false;
+          }
+
+          const subtotal = get().getTotalPrice();
+          if (promoCode.minPurchase && subtotal < promoCode.minPurchase) {
+            return false;
+          }
+
+          set({ appliedPromoCode: promoCode });
+          return true;
+        } catch (error) {
+          console.error('Failed to apply promo code:', error);
+          return false;
+        } finally {
+          set({ isLoading: false });
+        }
+      },
+
+      removePromoCode: () => {
+        set({ appliedPromoCode: undefined });
+      },
+
+      // Calculations
       getTotalItems: () => {
         return get().items.reduce((total, item) => total + item.quantity, 0);
       },
@@ -176,41 +307,90 @@ export const useCartStore = create<CartStore>()(
         return get().items.reduce((total, item) => total + (item.price * item.quantity), 0);
       },
 
+      getCartSummary: () => {
+        const subtotal = get().getTotalPrice();
+        const shipping = calculateShipping(subtotal);
+        const tax = calculateTax(subtotal);
+        
+        let discount = 0;
+        const promoCode = get().appliedPromoCode;
+        if (promoCode && promoCode.isValid) {
+          if (promoCode.type === 'percentage') {
+            discount = subtotal * (promoCode.discount / 100);
+          } else {
+            discount = promoCode.discount;
+          }
+        }
+
+        const discountedSubtotal = subtotal - discount;
+        const total = discountedSubtotal + shipping + tax;
+        
+        const totalSavings = get().getTotalSavings() + discount;
+
+        return {
+          subtotal,
+          shipping,
+          tax,
+          discount,
+          total: Math.max(0, total),
+          totalItems: get().getTotalItems(),
+          totalSavings,
+        };
+      },
+
+      getTotalSavings: () => {
+        return get().items.reduce((savings, item) => {
+          if (item.originalPrice && item.originalPrice > item.price) {
+            return savings + ((item.originalPrice - item.price) * item.quantity);
+          }
+          return savings;
+        }, 0);
+      },
+
+      // UI state
       openCart: () => set({ isOpen: true }),
       closeCart: () => set({ isOpen: false }),
       toggleCart: () => set({ isOpen: !get().isOpen }),
+      setLoading: (loading) => set({ isLoading: loading }),
 
-      // Note: AWS sync temporarily disabled for development
-      // Sync local cart with AWS Amplify (authenticated users only)
+      // Persistence
       syncWithDatabase: async () => {
-        // try {
-        //   const user = await getCurrentUser();
-        //   if (!user) return; // Skip sync for guest users
+        console.log('Cart sync with database temporarily disabled for development');
+      },
 
-        //   const dbCartItems = await cartService.getCartItems();
+      validateCartItems: async () => {
+        // Validate stock availability and prices
+        set({ isLoading: true });
+        
+        try {
+          const items = get().items;
+          const validItems = [];
           
-        //   const items: CartItem[] = dbCartItems.map(dbItem => ({
-        //     id: dbItem.id,
-        //     productId: dbItem.productId,
-        //     name: dbItem.product?.name || 'Unknown Product',
-        //     price: dbItem.product?.price || 0,
-        //     originalPrice: dbItem.product?.comparePrice,
-        //     quantity: dbItem.quantity,
-        //     image: dbItem.product?.images?.[0] || '',
-        //     category: 'Unknown', // We'll load category separately if needed
-        //     inStock: (dbItem.product?.quantity || 0) > 0,
-        //   }));
-
-        //   set({ items });
-        // } catch (error) {
-        //   console.warn('Failed to sync cart with AWS Amplify:', error);
-        // }
-        console.log('Cart sync with AWS temporarily disabled for development');
+          for (const item of items) {
+            // In real implementation, fetch current product data
+            // For now, just simulate validation
+            if (item.inStock && item.quantity > 0) {
+              validItems.push(item);
+            }
+          }
+          
+          set({ items: validItems });
+        } catch (error) {
+          console.error('Failed to validate cart items:', error);
+        } finally {
+          set({ isLoading: false });
+        }
       },
     }),
     {
       name: 'iwishbag-cart',
-      partialize: (state) => ({ items: state.items, sessionId: state.sessionId }),
+      partialize: (state) => ({ 
+        items: state.items, 
+        sessionId: state.sessionId,
+        savedForLater: state.savedForLater,
+        recentlyViewed: state.recentlyViewed,
+        appliedPromoCode: state.appliedPromoCode,
+      }),
     }
   )
 );

@@ -52,10 +52,12 @@ export default function AdminDashboard() {
                 <Search className="h-4 w-4 mr-2" />
                 Search
               </Button>
-              <Button>
-                <Plus className="h-4 w-4 mr-2" />
-                Add Product
-              </Button>
+              <Link href="/admin/products/add">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Product
+                </Button>
+              </Link>
             </div>
           </div>
         </div>
@@ -70,22 +72,36 @@ export default function AdminDashboard() {
                 <Package className="h-4 w-4 mr-2" />
                 Dashboard
               </Button>
-              <Button variant="ghost" className="w-full justify-start">
-                <ShoppingBag className="h-4 w-4 mr-2" />
-                Products
-              </Button>
-              <Button variant="ghost" className="w-full justify-start">
-                <Users className="h-4 w-4 mr-2" />
-                Orders
-              </Button>
-              <Button variant="ghost" className="w-full justify-start">
-                <Users className="h-4 w-4 mr-2" />
-                Customers
-              </Button>
-              <Button variant="ghost" className="w-full justify-start">
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Analytics
-              </Button>
+              <Link href="/admin/products">
+                <Button variant="ghost" className="w-full justify-start">
+                  <ShoppingBag className="h-4 w-4 mr-2" />
+                  Products
+                </Button>
+              </Link>
+              <Link href="/admin/orders">
+                <Button variant="ghost" className="w-full justify-start">
+                  <Package className="h-4 w-4 mr-2" />
+                  Orders
+                </Button>
+              </Link>
+              <Link href="/admin/customers">
+                <Button variant="ghost" className="w-full justify-start">
+                  <Users className="h-4 w-4 mr-2" />
+                  Customers
+                </Button>
+              </Link>
+              <Link href="/admin/users">
+                <Button variant="ghost" className="w-full justify-start">
+                  <Users className="h-4 w-4 mr-2" />
+                  Users & Permissions
+                </Button>
+              </Link>
+              <Link href="/admin/analytics">
+                <Button variant="ghost" className="w-full justify-start">
+                  <TrendingUp className="h-4 w-4 mr-2" />
+                  Analytics
+                </Button>
+              </Link>
             </div>
           </div>
         </nav>
@@ -283,10 +299,12 @@ export default function AdminDashboard() {
                     <CardTitle>Product Inventory</CardTitle>
                     <CardDescription>Current stock levels</CardDescription>
                   </div>
-                  <Button variant="outline" size="sm">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Product
-                  </Button>
+                  <Link href="/admin/products/add">
+                    <Button variant="outline" size="sm">
+                      <Plus className="h-4 w-4 mr-2" />
+                      Add Product
+                    </Button>
+                  </Link>
                 </div>
               </CardHeader>
               <CardContent>
@@ -332,22 +350,30 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Button variant="outline" className="h-20 flex flex-col space-y-2">
-                  <Plus className="h-6 w-6" />
-                  <span>Add Product</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex flex-col space-y-2">
-                  <Package className="h-6 w-6" />
-                  <span>Manage Inventory</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex flex-col space-y-2">
-                  <Users className="h-6 w-6" />
-                  <span>View Customers</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex flex-col space-y-2">
-                  <TrendingUp className="h-6 w-6" />
-                  <span>Analytics</span>
-                </Button>
+                <Link href="/admin/products/add">
+                  <Button variant="outline" className="h-20 flex flex-col space-y-2 w-full">
+                    <Plus className="h-6 w-6" />
+                    <span>Add Product</span>
+                  </Button>
+                </Link>
+                <Link href="/admin/inventory">
+                  <Button variant="outline" className="h-20 flex flex-col space-y-2 w-full">
+                    <Package className="h-6 w-6" />
+                    <span>Manage Inventory</span>
+                  </Button>
+                </Link>
+                <Link href="/admin/customers">
+                  <Button variant="outline" className="h-20 flex flex-col space-y-2 w-full">
+                    <Users className="h-6 w-6" />
+                    <span>View Customers</span>
+                  </Button>
+                </Link>
+                <Link href="/admin/analytics">
+                  <Button variant="outline" className="h-20 flex flex-col space-y-2 w-full">
+                    <TrendingUp className="h-6 w-6" />
+                    <span>Analytics</span>
+                  </Button>
+                </Link>
               </div>
             </CardContent>
           </Card>
