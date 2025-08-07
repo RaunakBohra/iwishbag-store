@@ -1,3 +1,30 @@
 {
-  "version": "1.4"
+  "version": "1.4",
+  "data": {
+    "aws_project_region": "ap-southeast-1",
+    "default_authorization_type": "AMAZON_COGNITO_USER_POOLS"
+  },
+  "auth": {
+    "aws_project_region": "ap-southeast-1",
+    "aws_cognito_region": "ap-southeast-1",
+    "aws_user_pools_id": "ap-southeast-1_N5TlPBK0G",
+    "aws_user_pools_web_client_id": "6meqo9u1ffrn8vdf53idit9aq1",
+    "aws_cognito_username_attributes": ["email"],
+    "aws_cognito_signup_attributes": ["email", "family_name", "given_name", "phone_number"],
+    "aws_cognito_mfa_configuration": "OFF",
+    "aws_cognito_mfa_types": ["SMS"],
+    "aws_cognito_password_protection_settings": {
+      "passwordPolicyMinLength": 8,
+      "passwordPolicyCharacters": ["REQUIRES_UPPERCASE", "REQUIRES_LOWERCASE", "REQUIRES_NUMBERS"]
+    },
+    "aws_cognito_verification_mechanisms": ["email"]
+  },
+  "custom": {
+    "dynamodb_tables": {
+      "categories": "iwishbag-categories",
+      "products": "iwishbag-products", 
+      "cart_items": "iwishbag-cart-items",
+      "orders": "iwishbag-orders"
+    }
+  }
 }

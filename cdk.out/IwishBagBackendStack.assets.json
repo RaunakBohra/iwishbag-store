@@ -1,0 +1,21 @@
+{
+  "version": "48.0.0",
+  "files": {
+    "d7227c216fe67148d45535450c43076265474c3dbdaa47e5e597bc2ebfdc9c25": {
+      "displayName": "IwishBagBackendStack Template",
+      "source": {
+        "path": "IwishBagBackendStack.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "597088020156-ap-southeast-1-2719af90": {
+          "bucketName": "cdk-hnb659fds-assets-597088020156-ap-southeast-1",
+          "objectKey": "d7227c216fe67148d45535450c43076265474c3dbdaa47e5e597bc2ebfdc9c25.json",
+          "region": "ap-southeast-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::597088020156:role/cdk-hnb659fds-file-publishing-role-597088020156-ap-southeast-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

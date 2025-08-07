@@ -1,6 +1,6 @@
 import { Amplify } from 'aws-amplify';
-import outputs from '@/amplifyconfiguration.json';
+import outputs from '@/amplify_outputs.json';
 
 Amplify.configure(outputs);
 
-export default Amplify;
+export default outputs;
