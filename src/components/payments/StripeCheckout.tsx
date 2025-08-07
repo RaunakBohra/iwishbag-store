@@ -12,7 +12,11 @@ const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
 
 interface StripeCheckoutProps {
   paymentData: PaymentData;
-  onSuccess: () => void;
+  onSuccess: (paymentDetails: {
+    method: 'stripe' | 'paypal';
+    transactionId: string;
+    status: 'completed';
+  }) => void;
   onError: (error: string) => void;
   disabled?: boolean;
 }
@@ -86,7 +90,11 @@ function StripePaymentForm({ paymentData, onSuccess, onError, disabled }: Stripe
       }
 
       if (confirmedPayment.status === 'succeeded') {
-        onSuccess();
+        onSuccess({
+          method: 'stripe',
+          transactionId: confirmedPayment.id,
+          status: 'completed',
+        });
       } else {
         throw new Error('Payment was not successful');
       }

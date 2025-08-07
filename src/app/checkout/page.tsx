@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCartStore } from '@/stores/cartStore';
 import { PaymentService } from '@/lib/payments';
+import { OrderService } from '@/lib/orders';
 import type { PaymentData } from '@/lib/payments';
+import type { Order, OrderItem } from '@/lib/orders';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ShoppingBag, CreditCard, Package } from 'lucide-react';
@@ -79,9 +81,60 @@ export default function CheckoutPage() {
     };
   };
 
-  const handlePaymentSuccess = () => {
-    clearCart();
-    router.push('/checkout/success');
+  const handlePaymentSuccess = async (paymentDetails: {
+    method: 'stripe' | 'paypal';
+    transactionId: string;
+    status: 'completed';
+  }) => {
+    try {
+      // Create order
+      const { total } = calculateTotals();
+      
+      const orderItems: OrderItem[] = items.map(item => ({
+        id: item.id,
+        productId: item.id,
+        name: item.name,
+        price: item.price,
+        quantity: item.quantity,
+        image: item.image,
+        sku: item.id,
+      }));
+
+      const orderData = {
+        userId: user!.userId,
+        customerEmail: user!.email,
+        items: orderItems,
+        shippingAddress: {
+          ...shippingAddress,
+          name: shippingAddress.name || user!.name || '',
+        },
+        paymentDetails: {
+          ...paymentDetails,
+          amount: total,
+          currency: 'USD',
+          paidAt: new Date().toISOString(),
+        },
+        subtotal: calculateTotals().subtotal,
+        tax: calculateTotals().tax,
+        shipping: calculateTotals().shipping,
+        total,
+        status: 'confirmed' as const,
+      };
+
+      const createdOrder = await OrderService.createOrder(orderData);
+      
+      // Store order number for success page
+      localStorage.setItem('lastOrderNumber', createdOrder.orderNumber);
+      
+      // Clear cart and redirect
+      clearCart();
+      router.push(`/checkout/success?orderNumber=${createdOrder.orderNumber}`);
+    } catch (error) {
+      console.error('Failed to create order:', error);
+      // Still redirect to success but with error handling
+      clearCart();
+      router.push('/checkout/success');
+    }
   };
 
   const handlePaymentError = (error: string) => {

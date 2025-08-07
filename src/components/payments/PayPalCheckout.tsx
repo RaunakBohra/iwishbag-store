@@ -9,7 +9,11 @@ import { Loader2 } from 'lucide-react';
 
 interface PayPalCheckoutProps {
   paymentData: PaymentData;
-  onSuccess: () => void;
+  onSuccess: (paymentDetails: {
+    method: 'stripe' | 'paypal';
+    transactionId: string;
+    status: 'completed';
+  }) => void;
   onError: (error: string) => void;
   disabled?: boolean;
 }
@@ -55,7 +59,11 @@ export default function PayPalCheckout({ paymentData, onSuccess, onError, disabl
       const result = await PaymentService.capturePayPalPayment(data.orderID);
       
       if (result.success) {
-        onSuccess();
+        onSuccess({
+          method: 'paypal',
+          transactionId: data.orderID,
+          status: 'completed',
+        });
       } else {
         throw new Error(result.error || 'Payment capture failed');
       }

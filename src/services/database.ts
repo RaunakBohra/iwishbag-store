@@ -4,6 +4,9 @@ import type { Schema } from '../../amplify/data/resource';
 // Generate the Amplify Data client
 const client = generateClient<Schema>();
 
+// Export client for direct API routes usage
+export { client };
+
 // Product services using AWS Amplify
 export const productService = {
   // Get all products with optional filtering

@@ -116,24 +116,26 @@ export default function AccountPage() {
           <div className="lg:col-span-2">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Orders */}
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow">
-                <CardHeader>
-                  <CardTitle className="flex items-center">
-                    <Package className="h-5 w-5 mr-2" />
-                    My Orders
-                  </CardTitle>
-                  <CardDescription>
-                    View and track your orders
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold mb-2">0</div>
-                  <p className="text-sm text-muted-foreground">Total Orders</p>
-                  <Button variant="outline" className="w-full mt-4">
-                    View All Orders
-                  </Button>
-                </CardContent>
-              </Card>
+              <Link href="/orders" className="block">
+                <Card className="cursor-pointer hover:shadow-lg transition-shadow">
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <Package className="h-5 w-5 mr-2" />
+                      My Orders
+                    </CardTitle>
+                    <CardDescription>
+                      View and track your orders
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold mb-2">-</div>
+                    <p className="text-sm text-muted-foreground">Total Orders</p>
+                    <Button variant="outline" className="w-full mt-4">
+                      View All Orders
+                    </Button>
+                  </CardContent>
+                </Card>
+              </Link>
 
               {/* Wishlist */}
               <Card className="cursor-pointer hover:shadow-lg transition-shadow">

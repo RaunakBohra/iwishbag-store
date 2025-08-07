@@ -38,7 +38,7 @@ const schema = a.schema({
       metaDescription: a.string(),
       categoryId: a.id(),
       category: a.belongsTo('Category', 'categoryId'),
-      orderItems: a.hasMany('OrderItem', 'productId'),
+      // orderItems stored in Order.items as JSON
     })
     .authorization((allow) => [allow.publicApiKey().to(['read']), allow.owner()]),
 
@@ -47,41 +47,25 @@ const schema = a.schema({
     .model({
       id: a.id().required(),
       orderNumber: a.string().required(),
-      status: a.enum(['pending', 'processing', 'shipped', 'delivered', 'cancelled']),
-      totalAmount: a.float().required(),
-      subtotalAmount: a.float().required(),
-      taxAmount: a.float().default(0),
-      shippingAmount: a.float().default(0),
-      discountAmount: a.float().default(0),
-      currency: a.string().default('USD'),
+      userId: a.string().required(),
       customerEmail: a.email().required(),
-      customerName: a.string().required(),
-      customerPhone: a.phone(),
-      shippingAddress: a.json().required(),
-      billingAddress: a.json(),
-      paymentMethod: a.string(),
-      paymentStatus: a.enum(['pending', 'paid', 'failed', 'refunded']),
-      paymentId: a.string(),
+      items: a.string().required(), // JSON string of OrderItem[]
+      shippingAddress: a.string().required(), // JSON string
+      paymentDetails: a.string().required(), // JSON string
+      subtotal: a.float().required(),
+      tax: a.float().required(),
+      shipping: a.float().required(),
+      total: a.float().required(),
+      status: a.enum(['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded']),
+      trackingNumber: a.string(),
+      deliveredAt: a.string(),
       notes: a.string(),
-      items: a.hasMany('OrderItem', 'orderId'),
+      createdAt: a.string().required(),
+      updatedAt: a.string().required(),
     })
     .authorization((allow) => [allow.owner(), allow.groups(['admin'])]),
 
-  // Order Items
-  OrderItem: a
-    .model({
-      id: a.id().required(),
-      orderId: a.id().required(),
-      productId: a.id().required(),
-      productName: a.string().required(),
-      productSku: a.string().required(),
-      price: a.float().required(),
-      quantity: a.integer().required(),
-      totalAmount: a.float().required(),
-      order: a.belongsTo('Order', 'orderId'),
-      product: a.belongsTo('Product', 'productId'),
-    })
-    .authorization((allow) => [allow.owner(), allow.groups(['admin'])]),
+  // Order Items are now stored as JSON in Order.items
 
   // Cart Items (for logged-in users)
   CartItem: a

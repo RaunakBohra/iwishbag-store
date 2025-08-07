@@ -1,13 +1,32 @@
 'use client';
 
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ShoppingBag, CheckCircle, Package, Truck, Mail } from "lucide-react";
 import Link from "next/link";
 
 export default function CheckoutSuccessPage() {
-  // In a real app, you'd get this from URL params or database
-  const orderNumber = `IWB-${Date.now().toString().slice(-6)}`;
+  const searchParams = useSearchParams();
+  const [orderNumber, setOrderNumber] = useState<string>('');
+
+  useEffect(() => {
+    // Get order number from URL params or localStorage
+    const urlOrderNumber = searchParams.get('orderNumber');
+    const storedOrderNumber = localStorage.getItem('lastOrderNumber');
+    
+    if (urlOrderNumber) {
+      setOrderNumber(urlOrderNumber);
+    } else if (storedOrderNumber) {
+      setOrderNumber(storedOrderNumber);
+      // Clear stored order number after use
+      localStorage.removeItem('lastOrderNumber');
+    } else {
+      // Fallback order number
+      setOrderNumber(`IWB-${Date.now().toString().slice(-6)}`);
+    }
+  }, [searchParams]);
 
   return (
     <div className="min-h-screen bg-background">
