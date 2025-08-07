@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import CartSidebar from "@/components/CartSidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
+import QueryProvider from "@/providers/QueryProvider";
 import "@/lib/aws-config";
 
 const geistSans = Geist({
@@ -44,10 +45,12 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AuthProvider>
-          {children}
-          <CartSidebar />
-        </AuthProvider>
+        <QueryProvider>
+          <AuthProvider>
+            {children}
+            <CartSidebar />
+          </AuthProvider>
+        </QueryProvider>
       </body>
     </html>
   );

@@ -15,6 +15,8 @@ import { useCategories } from "@/hooks/useCategories";
 import ProductsGrid from "@/components/products/ProductsGrid";
 import CategoryFilter from "@/components/products/CategoryFilter";
 import SearchBar from "@/components/products/SearchBar";
+import { ProductGridSkeleton, CategoryFilterSkeleton, EmptyState, ErrorState } from "@/components/ui/LoadingStates";
+import { getErrorMessage } from "@/lib/api-client";
 
 export default function ProductsPage() {
   const { addItem } = useCartStore();
@@ -22,16 +24,27 @@ export default function ProductsPage() {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Use React Query hooks for data fetching with caching
-  const { data: productsResponse, isLoading: productsLoading, error: productsError } = useProducts({
+  const { 
+    data: productsResponse, 
+    isLoading: productsLoading, 
+    error: productsError,
+    refetch: refetchProducts 
+  } = useProducts({
     category: selectedCategory !== 'all' ? selectedCategory : undefined,
     search: searchTerm || undefined,
   });
 
-  const { data: categoriesResponse, isLoading: categoriesLoading } = useCategories();
+  const { 
+    data: categoriesResponse, 
+    isLoading: categoriesLoading,
+    error: categoriesError,
+    refetch: refetchCategories
+  } = useCategories();
 
   const products = productsResponse?.products || [];
   const categories = categoriesResponse?.categories || [];
   const loading = productsLoading || categoriesLoading;
+  const hasError = productsError || categoriesError;
 
   const handleAddToCart = async (product: Product) => {
     try {
@@ -67,11 +80,22 @@ export default function ProductsPage() {
             />
 
             {/* Category Filter */}
-            <CategoryFilter
-              categories={categories}
-              selectedCategory={selectedCategory}
-              onCategoryChange={setSelectedCategory}
-            />
+            {categoriesLoading ? (
+              <CategoryFilterSkeleton />
+            ) : categoriesError ? (
+              <div className="text-center py-4">
+                <p className="text-sm text-red-600 mb-2">Failed to load categories</p>
+                <Button variant="outline" size="sm" onClick={() => refetchCategories()}>
+                  Retry
+                </Button>
+              </div>
+            ) : (
+              <CategoryFilter
+                categories={categories}
+                selectedCategory={selectedCategory}
+                onCategoryChange={setSelectedCategory}
+              />
+            )}
 
             {/* View Toggle */}
             <div className="flex items-center gap-2">
@@ -91,41 +115,49 @@ export default function ProductsPage() {
           </div>
         </div>
 
+        {/* Error State */}
+        {productsError && (
+          <ErrorState
+            title="Failed to load products"
+            description={getErrorMessage(productsError)}
+            retry={() => refetchProducts()}
+            showDetails={process.env.NODE_ENV === 'development'}
+            error={productsError as Error}
+          />
+        )}
+
         {/* Loading State */}
-        {loading && (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin mr-2" />
-            <span>Loading products...</span>
-          </div>
+        {!productsError && productsLoading && (
+          <ProductGridSkeleton count={8} />
         )}
 
         {/* No Products State */}
-        {!loading && products.length === 0 && (
-          <div className="text-center py-12">
-            <ShoppingBag className="h-16 w-16 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No products found</h3>
-            <p className="text-muted-foreground mb-4">
-              {searchTerm || selectedCategory !== 'all' 
+        {!productsError && !productsLoading && products.length === 0 && (
+          <EmptyState
+            title="No products found"
+            description={
+              searchTerm || selectedCategory !== 'all' 
                 ? 'Try adjusting your search or filters'
                 : 'Products will appear here once the database is set up'
-              }
-            </p>
-            {(searchTerm || selectedCategory !== 'all') && (
-              <Button 
-                variant="outline" 
-                onClick={() => {
-                  setSearchTerm('');
-                  setSelectedCategory('all');
-                }}
-              >
-                Clear Filters
-              </Button>
-            )}
-          </div>
+            }
+            action={
+              (searchTerm || selectedCategory !== 'all') ? (
+                <Button 
+                  variant="outline" 
+                  onClick={() => {
+                    setSearchTerm('');
+                    setSelectedCategory('all');
+                  }}
+                >
+                  Clear Filters
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         {/* Products Grid */}
-        {!loading && products.length > 0 && (
+        {!productsError && !productsLoading && products.length > 0 && (
           <ProductsGrid
             products={products}
             categories={categories}
