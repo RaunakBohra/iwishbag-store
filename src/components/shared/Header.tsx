@@ -18,7 +18,7 @@ export default function Header({
   showUserMenu = true,
   className = ""
 }: HeaderProps) {
-  const { items, toggleSidebar } = useCartStore();
+  const { items, toggleCart } = useCartStore();
   const { user, isAuthenticated } = useAuth();
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -54,6 +54,9 @@ export default function Header({
             <Link href="/categories" className="hover:text-primary">
               Categories
             </Link>
+            <Link href="/test-features" className="hover:text-primary text-blue-600 font-semibold">
+              🧪 Test Features
+            </Link>
             <Link href="/about" className="hover:text-primary">
               About
             </Link>
@@ -66,6 +69,11 @@ export default function Header({
               <div className="hidden md:flex items-center space-x-2">
                 {isAuthenticated ? (
                   <div className="flex items-center space-x-2">
+                    <Link href="/admin">
+                      <Button variant="ghost" size="sm" className="text-purple-600 hover:text-purple-700">
+                        ⚙️ Admin
+                      </Button>
+                    </Link>
                     <Link href="/account">
                       <Button variant="ghost" size="sm" className="flex items-center space-x-1">
                         <User className="h-4 w-4" />
@@ -100,7 +108,7 @@ export default function Header({
               variant="ghost"
               size="sm"
               className="relative"
-              onClick={toggleSidebar}
+              onClick={toggleCart}
             >
               <ShoppingCart className="h-4 w-4" />
               {totalItems > 0 && (

@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Mail, Lock, User, Phone, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import PhoneInput from '@/components/ui/PhoneInput';
+import type { PhoneValidationResult } from '@/lib/phoneUtils';
 
 interface SignUpFormProps {
   onSuccess?: (email: string) => void;
@@ -20,6 +22,11 @@ export default function SignUpForm({ onSuccess, onSwitchToSignIn }: SignUpFormPr
     password: '',
     confirmPassword: '',
   });
+  const [phoneValidation, setPhoneValidation] = useState<PhoneValidationResult>({
+    isValid: true,
+    formatted: '',
+    e164: ''
+  });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,6 +39,10 @@ export default function SignUpForm({ onSuccess, onSwitchToSignIn }: SignUpFormPr
     }
     if (!formData.email.trim()) {
       setError('Email is required');
+      return false;
+    }
+    if (formData.phone && !phoneValidation.isValid) {
+      setError(phoneValidation.error || 'Please enter a valid phone number');
       return false;
     }
     if (formData.password.length < 8) {
@@ -58,11 +69,16 @@ export default function SignUpForm({ onSuccess, onSwitchToSignIn }: SignUpFormPr
     setLoading(true);
 
     try {
+      // Use E.164 formatted phone number if valid, otherwise use original or undefined
+      const phoneToSend = formData.phone && phoneValidation.isValid && phoneValidation.e164 
+        ? phoneValidation.e164 
+        : (formData.phone || undefined);
+      
       const result = await signUp({
         email: formData.email,
         password: formData.password,
         name: formData.name,
-        phone: formData.phone || undefined,
+        phone: phoneToSend,
       });
       
       if (result.success) {
@@ -82,6 +98,12 @@ export default function SignUpForm({ onSuccess, onSwitchToSignIn }: SignUpFormPr
       ...prev,
       [e.target.name]: e.target.value
     }));
+    setError(''); // Clear error when user starts typing
+  };
+
+  const handlePhoneChange = (value: string, validation: PhoneValidationResult) => {
+    setFormData(prev => ({ ...prev, phone: value }));
+    setPhoneValidation(validation);
     setError(''); // Clear error when user starts typing
   };
 
@@ -147,20 +169,17 @@ export default function SignUpForm({ onSuccess, onSwitchToSignIn }: SignUpFormPr
             <label htmlFor="phone" className="text-sm font-medium">
               Phone Number (Optional)
             </label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                id="phone"
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                placeholder="Enter your phone number"
-                value={formData.phone}
-                onChange={handleInputChange}
-                disabled={loading}
-              />
-            </div>
+            <PhoneInput
+              value={formData.phone}
+              onChange={handlePhoneChange}
+              placeholder="Enter your phone number"
+              disabled={loading}
+              defaultCountry="US"
+              required={false}
+            />
+            <p className="text-xs text-gray-500">
+              Leave empty if you don't want to provide a phone number
+            </p>
           </div>
 
           <div className="space-y-2">

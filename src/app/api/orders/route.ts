@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { client } from '@/services/database';
 import { OrderService } from '@/lib/orders';
+import { OrderEmailService } from '@/lib/order-email-integration';
 import { 
   validateRequestBody, 
   validateSearchParams, 
@@ -71,6 +72,11 @@ export async function POST(request: NextRequest) {
 
     // Log successful order creation
     logUserAction('Order created successfully', order.userId, 'create_order');
+    
+    // Send order confirmation email (async, don't wait for completion)
+    OrderEmailService.sendOrderConfirmation(order).catch((error) => {
+      logError('Failed to send order confirmation email', error, { orderId: order.id });
+    });
     
     return NextResponse.json(order, { status: HTTP_STATUS.CREATED });
   } catch (error) {

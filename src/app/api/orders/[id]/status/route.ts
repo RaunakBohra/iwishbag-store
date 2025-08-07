@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { client } from '@/services/database';
-import type { OrderStatus } from '@/lib/orders';
+import { OrderEmailService } from '@/lib/order-email-integration';
+import { logError } from '@/lib/logger';
+import type { OrderStatus, Order } from '@/lib/orders';
 
 export async function PATCH(
   request: NextRequest,
@@ -48,7 +50,7 @@ export async function PATCH(
 
     // Return updated order
     const record = result.data;
-    const updatedOrder = {
+    const updatedOrder: Order = {
       id: record.id,
       orderNumber: record.orderNumber,
       userId: record.userId,
@@ -67,6 +69,18 @@ export async function PATCH(
       trackingNumber: record.trackingNumber,
       notes: record.notes,
     };
+
+    // Send email notification for status change (async, don't wait for completion)
+    const oldStatus = currentOrder.data.status as OrderStatus;
+    const newStatus = status as OrderStatus;
+    
+    OrderEmailService.handleOrderStatusChange(updatedOrder, oldStatus, newStatus).catch((error) => {
+      logError('Failed to send order status change email', error, { 
+        orderId: updatedOrder.id, 
+        oldStatus, 
+        newStatus 
+      });
+    });
 
     return NextResponse.json(updatedOrder);
   } catch (error) {

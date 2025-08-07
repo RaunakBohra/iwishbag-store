@@ -11,7 +11,12 @@ import {
   Filter,
   MoreVertical,
   Edit,
-  Trash2
+  Trash2,
+  Mail,
+  Star,
+  AlertTriangle,
+  Settings,
+  TestTube
 } from "lucide-react";
 import Link from "next/link";
 
@@ -140,6 +145,96 @@ export default function AdminDashboard() {
                 </div>
               </CardContent>
             </Card>
+          </div>
+
+          {/* New Features Section */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold">🎯 New Features & Management</h2>
+              <Link href="/test-features">
+                <Button className="flex items-center gap-2">
+                  <TestTube className="h-4 w-4" />
+                  Test All Features
+                </Button>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <Card className="border-purple-200 hover:border-purple-300 transition-colors">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="p-2 bg-purple-100 rounded-lg">
+                      <Mail className="h-6 w-6 text-purple-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Email Management</h3>
+                      <p className="text-sm text-muted-foreground">AWS SES Templates & Testing</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Link href="/admin/emails">
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Settings className="h-4 w-4 mr-2" />
+                        Manage Email Templates
+                      </Button>
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      ✅ Order notifications • ✅ Review emails • ✅ Auth emails
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-yellow-200 hover:border-yellow-300 transition-colors">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="p-2 bg-yellow-100 rounded-lg">
+                      <Star className="h-6 w-6 text-yellow-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Review Management</h3>
+                      <p className="text-sm text-muted-foreground">Moderate & Approve Reviews</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Link href="/admin/reviews">
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <Star className="h-4 w-4 mr-2" />
+                        Manage Reviews
+                      </Button>
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      ✅ Review system • ✅ Email notifications • ✅ Rating system
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-green-200 hover:border-green-300 transition-colors">
+                <CardContent className="p-6">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="p-2 bg-green-100 rounded-lg">
+                      <Package className="h-6 w-6 text-green-600" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold">Inventory Management</h3>
+                      <p className="text-sm text-muted-foreground">Stock Tracking & Alerts</p>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Link href="/admin/inventory">
+                      <Button variant="outline" size="sm" className="w-full justify-start">
+                        <AlertTriangle className="h-4 w-4 mr-2" />
+                        Manage Inventory
+                      </Button>
+                    </Link>
+                    <p className="text-xs text-muted-foreground">
+                      🚧 Stock adjustments • 🚧 Low stock alerts • 🚧 Reports
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

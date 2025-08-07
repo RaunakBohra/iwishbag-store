@@ -1,5 +1,6 @@
 import { getCurrentUser, signUp, signIn, signOut, confirmSignUp, resendSignUpCode, fetchUserAttributes } from 'aws-amplify/auth';
 import type { SignUpInput, SignInInput, ConfirmSignUpInput, ResendSignUpCodeInput } from 'aws-amplify/auth';
+import { toE164Format, validatePhoneNumber } from './phoneUtils';
 
 export interface UserProfile {
   userId: string;
@@ -24,10 +25,36 @@ export interface SignInData {
 
 export class AuthService {
   /**
+   * Format phone number to E.164 format for Cognito using comprehensive validation
+   */
+  private static formatPhoneNumber(phone: string): string | undefined {
+    if (!phone || phone.trim() === '') return undefined;
+    
+    // Validate and format the phone number
+    const validation = validatePhoneNumber(phone);
+    
+    // If valid and has E.164 format, use it
+    if (validation.isValid && validation.e164) {
+      return validation.e164;
+    }
+    
+    // Fallback to basic E.164 conversion
+    try {
+      const e164 = toE164Format(phone, 'US');
+      return e164 || undefined;
+    } catch (error) {
+      console.warn('Phone number formatting failed:', error);
+      return undefined;
+    }
+  }
+
+  /**
    * Sign up a new user
    */
   static async signUp({ email, password, name, phone }: SignUpData) {
     try {
+      const formattedPhone = this.formatPhoneNumber(phone || '');
+      
       const signUpInput: SignUpInput = {
         username: email,
         password,
@@ -35,7 +62,7 @@ export class AuthService {
           userAttributes: {
             email,
             name,
-            ...(phone && { phone_number: phone }),
+            ...(formattedPhone && { phone_number: formattedPhone }),
           },
         },
       };

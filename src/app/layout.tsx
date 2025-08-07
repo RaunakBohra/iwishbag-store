@@ -4,7 +4,7 @@ import "./globals.css";
 import CartSidebar from "@/components/CartSidebar";
 import { AuthProvider } from "@/contexts/AuthContext";
 import QueryProvider from "@/providers/QueryProvider";
-import "@/lib/aws-config";
+import "@/lib/amplify-client-config";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
