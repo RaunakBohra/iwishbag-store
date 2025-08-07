@@ -1,11 +1,36 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { client } from '@/services/database';
 import { OrderService } from '@/lib/orders';
+import { 
+  validateRequestBody, 
+  validateSearchParams, 
+  createValidationErrorResponse,
+  checkRateLimit,
+  createRateLimitErrorResponse,
+  createOrderSchema,
+  searchParamsSchema
+} from '@/lib/validation';
+import { logApiError, logUserAction, logError } from '@/lib/logger';
+import { HTTP_STATUS, SUCCESS_MESSAGES, ERROR_MESSAGES } from '@/lib/constants';
 import type { Order, OrderFilters } from '@/lib/orders';
 
 export async function POST(request: NextRequest) {
   try {
-    const orderData = await request.json();
+    // Rate limiting
+    const clientIP = request.ip || request.headers.get('x-forwarded-for') || 'unknown';
+    if (!checkRateLimit(`order_create_${clientIP}`, 10, 60000)) { // 10 orders per minute max
+      logApiError('Order creation rate limit exceeded', request);
+      return createRateLimitErrorResponse();
+    }
+
+    // Validate request body
+    const validation = await validateRequestBody(createOrderSchema)(request);
+    if (!validation.success) {
+      logApiError('Order validation failed', request, validation.error);
+      return createValidationErrorResponse(validation.error!, validation.details);
+    }
+
+    const orderData = validation.data!;
 
     // Generate order number
     const orderNumber = OrderService.generateOrderNumber();
@@ -44,19 +69,36 @@ export async function POST(request: NextRequest) {
       throw new Error('Failed to create order in database');
     }
 
-    return NextResponse.json(order, { status: 201 });
+    // Log successful order creation
+    logUserAction('Order created successfully', order.userId, 'create_order');
+    
+    return NextResponse.json(order, { status: HTTP_STATUS.CREATED });
   } catch (error) {
-    console.error('Create order error:', error);
+    logApiError('Order creation failed', request, error as Error);
     return NextResponse.json(
-      { error: 'Failed to create order' },
-      { status: 500 }
+      { error: ERROR_MESSAGES.INTERNAL_ERROR },
+      { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
     );
   }
 }
 
 export async function GET(request: NextRequest) {
   try {
+    // Rate limiting
+    const clientIP = request.ip || request.headers.get('x-forwarded-for') || 'unknown';
+    if (!checkRateLimit(`order_list_${clientIP}`, 50, 60000)) { // 50 requests per minute max
+      logApiError('Order listing rate limit exceeded', request);
+      return createRateLimitErrorResponse();
+    }
+
     const { searchParams } = new URL(request.url);
+    
+    // Validate search parameters
+    const paramValidation = validateSearchParams(searchParamsSchema, searchParams);
+    if (!paramValidation.success) {
+      logApiError('Order search parameters validation failed', request, paramValidation.error);
+      return createValidationErrorResponse(paramValidation.error!, paramValidation.details);
+    }
     
     const filters: OrderFilters = {
       status: searchParams.get('status') as any || undefined,
@@ -110,10 +152,10 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(orders);
   } catch (error) {
-    console.error('Get orders error:', error);
+    logApiError('Order listing failed', request, error as Error);
     return NextResponse.json(
-      { error: 'Failed to fetch orders' },
-      { status: 500 }
+      { error: ERROR_MESSAGES.INTERNAL_ERROR },
+      { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
     );
   }
 }

@@ -6,6 +6,8 @@ import { ShoppingBag, Truck, Shield, Headphones, Star, ArrowRight } from "lucide
 import { useCartStore } from "@/stores/cartStore";
 import type { Product } from "@/services/aws-database";
 import Link from "next/link";
+import Header from "@/components/shared/Header";
+import Footer from "@/components/shared/Footer";
 
 const featuredProducts: Product[] = [
   {
@@ -85,37 +87,7 @@ export default function Home() {
   const { addItem, getTotalItems, toggleCart } = useCartStore();
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center">
-          <div className="mr-4 hidden md:flex">
-            <Link className="mr-6 flex items-center space-x-2" href="/">
-              <ShoppingBag className="h-6 w-6" />
-              <span className="font-bold text-xl">iwishBag</span>
-            </Link>
-          </div>
-          <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
-            <div className="w-full flex-1 md:w-auto md:flex-none">
-              <Button variant="outline" className="relative h-9 w-full justify-start text-sm text-muted-foreground sm:pr-12 md:w-40 lg:w-64">
-                Search products...
-              </Button>
-            </div>
-            <nav className="flex items-center space-x-2">
-              <Link href="/products">
-                <Button variant="ghost" size="sm">Products</Button>
-              </Link>
-              <Button variant="ghost" size="sm">Deals</Button>
-              <Link href="/admin">
-                <Button variant="ghost" size="sm">Admin</Button>
-              </Link>
-              <Button variant="outline" size="sm" onClick={toggleCart}>
-                <ShoppingBag className="h-4 w-4 mr-2" />
-                Cart ({getTotalItems()})
-              </Button>
-            </nav>
-          </div>
-        </div>
-      </header>
+      <Header />
 
       {/* Hero Section */}
       <section className="relative py-20 lg:py-32 overflow-hidden">
@@ -280,48 +252,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t py-12 bg-gray-50 dark:bg-gray-900/50">
-        <div className="container mx-auto px-4 max-w-6xl">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div>
-              <h3 className="font-semibold mb-4">Company</h3>
-              <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                <li><Link href="/about">About Us</Link></li>
-                <li><Link href="/contact">Contact</Link></li>
-                <li><Link href="/careers">Careers</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-4">Support</h3>
-              <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                <li><Link href="/help">Help Center</Link></li>
-                <li><Link href="/shipping">Shipping Info</Link></li>
-                <li><Link href="/returns">Returns</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h3 className="font-semibold mb-4">Legal</h3>
-              <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                <li><Link href="/privacy">Privacy Policy</Link></li>
-                <li><Link href="/terms">Terms of Service</Link></li>
-              </ul>
-            </div>
-            <div>
-              <div className="flex items-center space-x-2 mb-4">
-                <ShoppingBag className="h-6 w-6" />
-                <span className="font-bold">iwishBag</span>
-              </div>
-              <p className="text-sm text-gray-600 dark:text-gray-400">
-                Your trusted e-commerce destination for premium products.
-              </p>
-            </div>
-          </div>
-          <div className="border-t mt-8 pt-8 text-center text-sm text-gray-600 dark:text-gray-400">
-            <p>&copy; 2025 iwishBag. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
