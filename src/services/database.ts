@@ -97,7 +97,7 @@ export const productService = {
               or: [
                 { name: { contains: searchTerm } },
                 { description: { contains: searchTerm } },
-                { tags: { contains: [searchTerm] } }
+                { tags: { contains: searchTerm } }
               ]
             },
             { isActive: { eq: true } }
