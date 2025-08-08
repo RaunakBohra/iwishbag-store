@@ -26,7 +26,14 @@
       "Bash(git checkout:*)",
       "Bash(npm run amplify:deploy:*)",
       "Bash(aws amplify list-apps:*)",
-      "Bash(aws amplify create-app:*)"
+      "Bash(aws amplify create-app:*)",
+      "Bash(aws amplify create-branch:*)",
+      "Bash(zip:*)",
+      "Bash(aws s3 cp:*)",
+      "Bash(aws amplify start-deployment:*)",
+      "Bash(aws amplify get-job:*)",
+      "Bash(aws amplify get-app:*)",
+      "Bash(aws amplify delete-app:*)"
     ],
     "deny": []
   }
