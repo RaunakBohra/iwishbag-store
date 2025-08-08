@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCartStore } from '@/stores/cartStore';
+import { useCartStoreHydrated } from '@/stores/cartStore';
 import { PaymentService } from '@/lib/payments';
 import { OrderService } from '@/lib/orders';
 import type { PaymentData } from '@/lib/payments';
@@ -20,7 +20,7 @@ type PaymentMethod = 'stripe' | 'paypal';
 export default function CheckoutPage() {
   const router = useRouter();
   const { user, loading: authLoading, isAuthenticated } = useAuth();
-  const { items, getTotalPrice, clearCart } = useCartStore();
+  const { items, getTotalPrice, clearCart } = useCartStoreHydrated();
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod>('stripe');
   const [loading, setLoading] = useState(false);
   const [shippingAddress, setShippingAddress] = useState({

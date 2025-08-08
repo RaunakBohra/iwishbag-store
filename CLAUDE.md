@@ -17,9 +17,11 @@ This project is built entirely on AWS infrastructure. Do NOT suggest or implemen
 - **API**: AWS AppSync (GraphQL) or AWS API Gateway
 
 ## Current Infrastructure
-- **Live Website**: https://d1xtifpqw9nchb.cloudfront.net/
+- **Live Website**: https://iwishbag.store/ ✅
+- **Alternative URL**: https://d1xtifpqw9nchb.cloudfront.net/
 - **S3 Bucket**: iwishbag-store-website
 - **CloudFront Distribution**: E2DPLTT26EGL4C
+- **SSL Certificate**: arn:aws:acm:us-east-1:597088020156:certificate/5c85b3b0-7476-4cb4-bf5e-9c194b8e6272
 - **AWS Region**: ap-southeast-1
 
 ## What's Already Implemented
@@ -28,6 +30,8 @@ This project is built entirely on AWS infrastructure. Do NOT suggest or implemen
 ✅ Product catalog, detail pages, checkout flow
 ✅ AWS S3 + CloudFront deployment
 ✅ Static site generation working
+✅ Custom domain with SSL certificate (https://iwishbag.store)
+✅ Professional DNS configuration via Cloudflare
 
 ## What Needs Implementation (AWS ONLY)
 - [ ] AWS Amplify Gen 2 backend setup
@@ -52,6 +56,10 @@ Use AWS RDS PostgreSQL with these tables:
 npm run build
 aws s3 sync out s3://iwishbag-store-website --delete
 aws cloudfront create-invalidation --distribution-id E2DPLTT26EGL4C --paths "/*"
+
+# Site URLs
+# Production: https://iwishbag.store/
+# CloudFront: https://d1xtifpqw9nchb.cloudfront.net/
 
 # Database setup (AWS RDS)
 # Connect to RDS instance and run schema migrations

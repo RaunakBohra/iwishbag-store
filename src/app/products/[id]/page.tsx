@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { ShoppingBag, Star, ArrowLeft, Heart, Share2, Minus, Plus, Loader2 } from "lucide-react";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStoreHydrated } from "@/stores/cartStore";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -15,7 +15,7 @@ interface ProductDetailPageProps {
 
 export default function ProductDetailPage({ params }: ProductDetailPageProps) {
   const router = useRouter();
-  const { addItem, getTotalItems, toggleCart } = useCartStore();
+  const { addItem, getTotalItems, toggleCart } = useCartStoreHydrated();
   const [product, setProduct] = useState<Product | null>(null);
   const [category, setCategory] = useState<Category | null>(null);
   const [loading, setLoading] = useState(true);

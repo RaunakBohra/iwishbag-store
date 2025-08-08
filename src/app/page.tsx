@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShoppingBag, Truck, Shield, Headphones, Star, ArrowRight } from "lucide-react";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStoreHydrated } from "@/stores/cartStore";
 import type { Product } from "@/services/aws-database";
 import Link from "next/link";
 import Header from "@/components/shared/Header";
@@ -84,7 +84,7 @@ const categories = [
 ];
 
 export default function Home() {
-  const { addItem, getTotalItems, toggleCart } = useCartStore();
+  const { addItem, getTotalItems, toggleCart } = useCartStoreHydrated();
   return (
     <div className="min-h-screen bg-background">
       <Header />

@@ -1,7 +1,7 @@
 'use client';
 
 import { Button } from "@/components/ui/button";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStoreHydrated } from "@/stores/cartStore";
 import { ShoppingBag, X, Plus, Minus, Trash2 } from "lucide-react";
 import Link from "next/link";
 
@@ -14,7 +14,7 @@ export default function CartSidebar() {
     removeItem, 
     getTotalItems, 
     getTotalPrice 
-  } = useCartStore();
+  } = useCartStoreHydrated();
 
   if (!isOpen) return null;
 

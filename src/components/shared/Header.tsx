@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { ShoppingBag, Search, User, ShoppingCart, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useCartStore } from '@/stores/cartStore';
+import { useCartStoreHydrated } from '@/stores/cartStore';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface HeaderProps {
@@ -18,7 +18,7 @@ export default function Header({
   showUserMenu = true,
   className = ""
 }: HeaderProps) {
-  const { items, toggleCart } = useCartStore();
+  const { items, toggleCart } = useCartStoreHydrated();
   const { user, isAuthenticated } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);

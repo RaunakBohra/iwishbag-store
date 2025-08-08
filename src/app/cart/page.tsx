@@ -20,7 +20,7 @@ import {
   Eye,
   ShoppingCart
 } from "lucide-react";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStoreHydrated } from "@/stores/cartStore";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -40,7 +40,7 @@ export default function CartPage() {
     removePromoCode,
     appliedPromoCode,
     isLoading
-  } = useCartStore();
+  } = useCartStoreHydrated();
   const router = useRouter();
   const [promoCode, setPromoCode] = useState('');
   const [promoError, setPromoError] = useState('');

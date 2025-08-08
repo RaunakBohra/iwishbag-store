@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { useEffect, useState } from 'react';
 import type { Product } from '@/services/aws-database';
 
 export interface CartItem {
@@ -140,16 +141,37 @@ export const useCartStore = create<CartStore>()(
 
       // Core cart functions
       addItem: async (product, quantity = 1, variant = undefined) => {
+        console.log('➕ [CART DEBUG] === addItem START ===');
+        console.log('➕ [CART DEBUG] Adding product:', {
+          productId: product.id,
+          productName: product.name,
+          productPrice: product.price,
+          comparePrice: product.comparePrice,
+          requestedQuantity: quantity,
+          variant: variant
+        });
+        
         set({ isLoading: true });
         
         try {
           const items = get().items;
+          console.log('➕ [CART DEBUG] Current cart items:', items.length);
+          
           const variantKey = variant ? JSON.stringify(variant) : '';
           const itemKey = `${product.id}_${variantKey}`;
           const existingItem = items.find(item => 
             item.productId === product.id && 
             JSON.stringify(item.variant || {}) === JSON.stringify(variant || {})
           );
+
+          console.log('➕ [CART DEBUG] Existing item check:', {
+            itemKey,
+            existingItem: existingItem ? {
+              id: existingItem.id,
+              name: existingItem.name,
+              currentQuantity: existingItem.quantity
+            } : null
+          });
 
           // Get category name
           let categoryName = 'Unknown';
@@ -169,13 +191,25 @@ export const useCartStore = create<CartStore>()(
           }
 
           const now = Date.now();
+          const finalQuantity = existingItem ? existingItem.quantity + quantity : quantity;
+          
+          console.log('➕ [CART DEBUG] Cart item being created/updated:', {
+            isUpdate: !!existingItem,
+            finalQuantity,
+            categoryName,
+            price: product.price,
+            originalPrice: product.comparePrice,
+            inStock: (product.quantity || 0) > 0,
+            maxQuantity: product.quantity
+          });
+
           const cartItem: CartItem = {
             id: `cart_${itemKey}_${now}`,
             productId: product.id,
             name: product.name,
             price: product.price,
             originalPrice: product.comparePrice,
-            quantity: existingItem ? existingItem.quantity + quantity : quantity,
+            quantity: finalQuantity,
             image: product.images?.[0] || '',
             category: categoryName,
             inStock: (product.quantity || 0) > 0,
@@ -186,6 +220,7 @@ export const useCartStore = create<CartStore>()(
           };
 
           if (existingItem) {
+            console.log('➕ [CART DEBUG] Updating existing item quantity from', existingItem.quantity, 'to', finalQuantity);
             set({
               items: items.map(item =>
                 item.id === existingItem.id
@@ -194,36 +229,76 @@ export const useCartStore = create<CartStore>()(
               ),
             });
           } else {
+            console.log('➕ [CART DEBUG] Adding new item to cart');
             set({
               items: [...items, cartItem],
             });
           }
 
+          const newItems = get().items;
+          console.log('➕ [CART DEBUG] Cart after update:', {
+            totalItems: newItems.length,
+            totalQuantity: newItems.reduce((sum, item) => sum + item.quantity, 0)
+          });
+
           // Add to recently viewed
           get().addToRecentlyViewed(product);
+          
+          console.log('➕ [CART DEBUG] === addItem SUCCESS ===');
         } catch (error) {
-          console.error('Failed to add item to cart:', error);
+          console.error('🚨 [CART DEBUG] Failed to add item to cart:', error);
         } finally {
           set({ isLoading: false });
         }
       },
 
       removeItem: (id) => {
+        const items = get().items;
+        const itemToRemove = items.find(item => item.id === id);
+        const newItems = items.filter(item => item.id !== id);
+        
+        console.log('🗑️ [CART DEBUG] removeItem:', {
+          itemId: id,
+          itemName: itemToRemove?.name || 'Unknown',
+          itemPrice: itemToRemove?.price || 0,
+          itemQuantity: itemToRemove?.quantity || 0,
+          cartItemsBefore: items.length,
+          cartItemsAfter: newItems.length
+        });
+
         set({
-          items: get().items.filter(item => item.id !== id),
+          items: newItems,
         });
       },
 
       updateQuantity: (id, quantity) => {
         if (quantity <= 0) {
+          console.log('➖ [CART DEBUG] updateQuantity: removing item (quantity ≤ 0):', { id, quantity });
           get().removeItem(id);
           return;
         }
 
-        const item = get().items.find(item => item.id === id);
+        const items = get().items;
+        const item = items.find(item => item.id === id);
+        const originalQuantity = item?.quantity || 0;
+        
         if (item && item.maxQuantity && quantity > item.maxQuantity) {
+          console.log('⚠️ [CART DEBUG] updateQuantity: enforcing max quantity limit:', {
+            itemName: item.name,
+            requestedQuantity: quantity,
+            maxQuantity: item.maxQuantity,
+            enforcedQuantity: item.maxQuantity
+          });
           quantity = item.maxQuantity; // Enforce max quantity limit
         }
+
+        console.log('🔄 [CART DEBUG] updateQuantity:', {
+          itemId: id,
+          itemName: item?.name || 'Unknown',
+          quantityBefore: originalQuantity,
+          quantityAfter: quantity,
+          quantityChange: quantity - originalQuantity
+        });
 
         set({
           items: get().items.map(item =>
@@ -235,6 +310,13 @@ export const useCartStore = create<CartStore>()(
       },
 
       clearCart: () => {
+        const items = get().items;
+        const totalItemsCleared = items.reduce((sum, item) => sum + item.quantity, 0);
+        console.log('🧹 [CART DEBUG] clearCart:', {
+          itemsCleared: items.length,
+          totalQuantityCleared: totalItemsCleared,
+          promoCodeRemoved: get().appliedPromoCode?.code || 'None'
+        });
         set({ items: [], appliedPromoCode: undefined });
       },
 
@@ -268,6 +350,7 @@ export const useCartStore = create<CartStore>()(
       },
 
       applyPromoCode: async (code) => {
+        console.log('🏷️ [CART DEBUG] applyPromoCode attempt:', { code: code.toUpperCase() });
         set({ isLoading: true });
         
         try {
@@ -276,18 +359,32 @@ export const useCartStore = create<CartStore>()(
           
           const promoCode = MOCK_PROMO_CODES[code.toUpperCase()];
           if (!promoCode) {
+            console.log('❌ [CART DEBUG] applyPromoCode: invalid code:', { code: code.toUpperCase() });
             return false;
           }
 
           const subtotal = get().getTotalPrice();
           if (promoCode.minPurchase && subtotal < promoCode.minPurchase) {
+            console.log('❌ [CART DEBUG] applyPromoCode: minimum purchase not met:', {
+              code: code.toUpperCase(),
+              currentSubtotal: subtotal.toFixed(2),
+              minPurchaseRequired: promoCode.minPurchase.toFixed(2)
+            });
             return false;
           }
+
+          console.log('✅ [CART DEBUG] applyPromoCode: success:', {
+            code: promoCode.code,
+            discount: promoCode.discount,
+            type: promoCode.type,
+            subtotal: subtotal.toFixed(2),
+            minPurchase: promoCode.minPurchase
+          });
 
           set({ appliedPromoCode: promoCode });
           return true;
         } catch (error) {
-          console.error('Failed to apply promo code:', error);
+          console.error('🚨 [CART DEBUG] applyPromoCode: error:', error);
           return false;
         } finally {
           set({ isLoading: false });
@@ -295,39 +392,105 @@ export const useCartStore = create<CartStore>()(
       },
 
       removePromoCode: () => {
+        const removedCode = get().appliedPromoCode;
+        console.log('🏷️ [CART DEBUG] removePromoCode:', { 
+          removedCode: removedCode?.code || 'None',
+          discount: removedCode?.discount || 0,
+          type: removedCode?.type || 'N/A'
+        });
         set({ appliedPromoCode: undefined });
       },
 
       // Calculations
       getTotalItems: () => {
-        return get().items.reduce((total, item) => total + item.quantity, 0);
+        const items = get().items;
+        const totalItems = items.reduce((total, item) => total + item.quantity, 0);
+        console.log('🛒 [CART DEBUG] getTotalItems:', {
+          itemsCount: items.length,
+          totalItems,
+          itemBreakdown: items.map(item => ({ name: item.name, quantity: item.quantity }))
+        });
+        return totalItems;
       },
 
       getTotalPrice: () => {
-        return get().items.reduce((total, item) => total + (item.price * item.quantity), 0);
+        const items = get().items;
+        const itemPrices = items.map(item => ({
+          name: item.name,
+          price: item.price,
+          quantity: item.quantity,
+          total: item.price * item.quantity
+        }));
+        const totalPrice = items.reduce((total, item) => total + (item.price * item.quantity), 0);
+        console.log('💰 [CART DEBUG] getTotalPrice:', {
+          itemsCount: items.length,
+          itemPrices,
+          totalPrice: totalPrice.toFixed(2)
+        });
+        return totalPrice;
       },
 
       getCartSummary: () => {
+        console.log('📊 [CART DEBUG] === CART SUMMARY CALCULATION START ===');
+        
         const subtotal = get().getTotalPrice();
-        const shipping = calculateShipping(subtotal);
-        const tax = calculateTax(subtotal);
+        console.log('📊 [CART DEBUG] Step 1 - Subtotal:', subtotal.toFixed(2));
         
         let discount = 0;
         const promoCode = get().appliedPromoCode;
+        console.log('📊 [CART DEBUG] Step 2 - Promo Code:', promoCode);
+        
         if (promoCode && promoCode.isValid) {
           if (promoCode.type === 'percentage') {
             discount = subtotal * (promoCode.discount / 100);
+            console.log('📊 [CART DEBUG] Percentage discount calculation:', {
+              percentage: promoCode.discount,
+              subtotal,
+              discount: discount.toFixed(2)
+            });
           } else {
             discount = promoCode.discount;
+            console.log('📊 [CART DEBUG] Fixed discount:', discount.toFixed(2));
           }
         }
 
-        const discountedSubtotal = subtotal - discount;
+        const discountedSubtotal = Math.max(0, subtotal - discount);
+        console.log('📊 [CART DEBUG] Step 3 - Discounted Subtotal:', {
+          originalSubtotal: subtotal.toFixed(2),
+          discount: discount.toFixed(2),
+          discountedSubtotal: discountedSubtotal.toFixed(2)
+        });
+
+        const shipping = calculateShipping(discountedSubtotal);
+        console.log('📊 [CART DEBUG] Step 4 - Shipping calculation:', {
+          basedOnAmount: discountedSubtotal.toFixed(2),
+          shipping: shipping.toFixed(2),
+          logic: discountedSubtotal >= 75 ? 'FREE (≥$75)' : discountedSubtotal >= 50 ? 'REDUCED ($50-$75)' : 'STANDARD (<$50)'
+        });
+
+        const tax = calculateTax(discountedSubtotal);
+        console.log('📊 [CART DEBUG] Step 5 - Tax calculation:', {
+          basedOnAmount: discountedSubtotal.toFixed(2),
+          taxRate: '8%',
+          tax: tax.toFixed(2)
+        });
+
         const total = discountedSubtotal + shipping + tax;
+        console.log('📊 [CART DEBUG] Step 6 - Total calculation:', {
+          discountedSubtotal: discountedSubtotal.toFixed(2),
+          shipping: shipping.toFixed(2),
+          tax: tax.toFixed(2),
+          total: total.toFixed(2)
+        });
         
         const totalSavings = get().getTotalSavings() + discount;
+        console.log('📊 [CART DEBUG] Step 7 - Savings calculation:', {
+          itemSavings: get().getTotalSavings().toFixed(2),
+          promoDiscount: discount.toFixed(2),
+          totalSavings: totalSavings.toFixed(2)
+        });
 
-        return {
+        const summary = {
           subtotal,
           shipping,
           tax,
@@ -336,15 +499,50 @@ export const useCartStore = create<CartStore>()(
           totalItems: get().getTotalItems(),
           totalSavings,
         };
+
+        console.log('📊 [CART DEBUG] === FINAL CART SUMMARY ===', {
+          subtotal: summary.subtotal.toFixed(2),
+          discount: summary.discount.toFixed(2),
+          shipping: summary.shipping.toFixed(2),
+          tax: summary.tax.toFixed(2),
+          total: summary.total.toFixed(2),
+          totalItems: summary.totalItems,
+          totalSavings: summary.totalSavings.toFixed(2)
+        });
+        console.log('📊 [CART DEBUG] === CART SUMMARY CALCULATION END ===');
+
+        return summary;
       },
 
       getTotalSavings: () => {
-        return get().items.reduce((savings, item) => {
+        const items = get().items;
+        const savingsBreakdown = items.map(item => {
+          const itemSavings = (item.originalPrice && item.originalPrice > item.price) 
+            ? (item.originalPrice - item.price) * item.quantity 
+            : 0;
+          return {
+            name: item.name,
+            originalPrice: item.originalPrice || 0,
+            currentPrice: item.price,
+            quantity: item.quantity,
+            savingsPerItem: item.originalPrice && item.originalPrice > item.price ? item.originalPrice - item.price : 0,
+            totalSavings: itemSavings
+          };
+        });
+        
+        const totalSavings = items.reduce((savings, item) => {
           if (item.originalPrice && item.originalPrice > item.price) {
             return savings + ((item.originalPrice - item.price) * item.quantity);
           }
           return savings;
         }, 0);
+
+        console.log('💎 [CART DEBUG] getTotalSavings:', {
+          itemsWithSavings: savingsBreakdown.filter(item => item.totalSavings > 0),
+          totalSavings: totalSavings.toFixed(2)
+        });
+
+        return totalSavings;
       },
 
       // UI state
@@ -394,3 +592,52 @@ export const useCartStore = create<CartStore>()(
     }
   )
 );
+
+// Hydration-safe hook to prevent SSR mismatch
+export const useCartStoreHydrated = () => {
+  const store = useCartStore();
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    console.log('🚀 [CART HYDRATION] Hydration started');
+    setHydrated(true);
+    console.log('✅ [CART HYDRATION] Hydration completed, cart items:', store.items.length);
+  }, [store.items.length]);
+
+  // During hydration, return the actual store but log the state
+  useEffect(() => {
+    if (hydrated) {
+      console.log('🔄 [CART HYDRATION] Post-hydration state check:', {
+        itemsCount: store.items.length,
+        totalItems: store.getTotalItems(),
+        totalPrice: store.getTotalPrice().toFixed(2),
+        isHydrated: true
+      });
+    }
+  }, [hydrated, store]);
+
+  if (!hydrated) {
+    console.log('⏳ [CART HYDRATION] Still hydrating, returning store with logging...');
+    // During SSR/hydration, still return the store but with logging
+    return {
+      ...store,
+      getTotalItems: () => {
+        const count = store.items.reduce((total, item) => total + item.quantity, 0);
+        console.log('🔢 [CART HYDRATION] getTotalItems during hydration:', count);
+        return count;
+      },
+      getTotalPrice: () => {
+        const price = store.items.reduce((total, item) => total + (item.price * item.quantity), 0);
+        console.log('💰 [CART HYDRATION] getTotalPrice during hydration:', price.toFixed(2));
+        return price;
+      },
+      getCartSummary: () => {
+        const summary = store.getCartSummary();
+        console.log('📊 [CART HYDRATION] getCartSummary during hydration:', summary);
+        return summary;
+      }
+    };
+  }
+
+  return store;
+};

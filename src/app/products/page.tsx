@@ -20,7 +20,7 @@ import {
   ChevronDown,
   Loader2
 } from "lucide-react";
-import { useCartStore } from "@/stores/cartStore";
+import { useCartStoreHydrated } from "@/stores/cartStore";
 import type { Product } from "@/services/aws-database";
 import Link from "next/link";
 import Header from "@/components/shared/Header";
@@ -114,7 +114,7 @@ const sortOptions = [
 ];
 
 export default function ProductsPage() {
-  const { addItem } = useCartStore();
+  const { addItem } = useCartStoreHydrated();
   
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');

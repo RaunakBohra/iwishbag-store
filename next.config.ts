@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Removed 'output: export' to enable server-side functionality including API routes
+  // Removed 'output: export' to enable full Next.js features including API routes
   trailingSlash: true,
   skipTrailingSlashRedirect: true,
   images: {
